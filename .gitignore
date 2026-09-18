@@ -1,0 +1,14 @@
+# Build output
+.vs/
+bin/
+obj/
+*.user
+
+# Artifacts
+*.asi
+*.exp
+*.lib
+*.pdb
+*.ilk
+*.log
+*.zip
