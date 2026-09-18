@@ -12,3 +12,4 @@ obj/
 *.ilk
 *.log
 *.zip
+_local_archive/
