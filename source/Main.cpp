@@ -14,6 +14,7 @@
 #include "archive_file_cap.h"
 #include "widescreen_compat.h"
 #include "stinger_restart.h"
+#include "envmap_restart.h"
 #include "mvl_fixes_api.h"
 #ifdef MVL_FIXES_SELFTEST
 #include "CTxdStore.h"
@@ -59,6 +60,7 @@ public:
         archivecap::WatchDllLoad();
         archivecap::Install("ASI startup");
         Events::attachRwPluginsEvent+=[]{
+            mvlenvmap::Install();
             mvlwidescreen::Report();
             archivecap::Install("attachRwPlugins");
             vehatomicnames::Install(vehlight::IsRecoverableMeshName);

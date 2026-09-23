@@ -58,6 +58,8 @@ struct MVLFixesApiV1 {
 
 ## Docs
 
+- [docs/EnvMap-Restart-Fix.md](docs/EnvMap-Restart-Fix.md)：新游戏后车辆反射 frame 生命周期修复
+
 - [docs/Overview.md](docs/Overview.md)（完整功能与分工说明）
 - [docs/Usage.md](docs/Usage.md)
 - [docs/WidescreenFix.md](docs/WidescreenFix.md)
