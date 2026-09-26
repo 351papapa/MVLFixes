@@ -6,6 +6,8 @@ A shared fix plugin for MVL (Maxo's Vehicle Loader) on GTA: Vice City. It fixes 
 
 ## Features
 
+- **Riot 任务结束动画卡死修复**：修正安装 MVL 的环境中已复现的 Riot 动画清理问题；淡出时设置删除标志，保留 MVL 的回调和析构流程。已集成进 MVLFixes，无需另装 `RiotAnimFix.asi`（见 `docs/RiotAnimFix.md`）。
+
 - **解除 7z 内单文件 12 MiB 检查**：在 MVL DLL 初始化前安装（DLL load notification），避免启动扫描阶段就已拒绝超限 TXD
 - **tuning 支持扩展到 `tuning99.dff`**：超出原 9 份 tuning 缓冲的文件由插件额外管理，沿用 MVL 读取/切换流程
 - **修复车漆材质数量超限**：额外保存并同步更新原表容量之外的材质，避免出现绿色/粉色识别色
@@ -14,6 +16,10 @@ A shared fix plugin for MVL (Maxo's Vehicle Loader) on GTA: Vice City. It fixes 
 - **保留灯节点自身偏移并跟随父级矩阵**：`carplate` 等灯节点可为空 dummy 或带网格，位置随父级（如后保险杠）移动
 - **WidescreenFix 限帧兼容修复**（见 `docs/WidescreenFix.md`）
 - 其它：stinger 清理/重启、原版灯光层级、原子名读取器等（`include/` 内各模块）
+
+## 车漆反射节点修复
+
+已集成原 MVLEnvMapFix 功能，复用车辆渲染事件；不要同时安装独立 MVLEnvMapFix.asi。详见 [docs/EnvMapFrame.md](docs/EnvMapFrame.md)。
 
 ## Plugin API
 

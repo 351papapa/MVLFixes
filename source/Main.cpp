@@ -1,4 +1,4 @@
-﻿#include "../GameLogPath.h"
+﻿#include "GameLogPath.h"
 #ifdef MVL_FIXES_SELFTEST
 #define VEH_TUNING99_AUDIT
 #endif
@@ -15,6 +15,7 @@
 #include "widescreen_compat.h"
 #include "stinger_restart.h"
 #include "mvl_fixes_api.h"
+#include "envmap_frame.h"
 #ifdef MVL_FIXES_SELFTEST
 #include "CTxdStore.h"
 #include "tests/vehicle_material_instances.h"
@@ -26,6 +27,7 @@
 #include "tests/plate_hierarchy_audit.h"
 #endif
 using namespace plugin;
+extern "C" void MVLFixes_InstallRiot();
 namespace {
 std::vector<void(__cdecl*)(CVehicle*)> clients;
 void __cdecl Notify(CVehicle* vehicle){for(auto callback:clients)callback(vehicle);}
@@ -45,6 +47,8 @@ FILE* logFile=nullptr;
 class MvlFixesPlugin {
 public:
     MvlFixesPlugin(){
+        MVLFixes_InstallRiot();
+        mvlenv::Install();
         mvlwidescreen::Start();
         mvltuning::changed=Notify;
 #ifdef MVL_FIXES_SELFTEST
