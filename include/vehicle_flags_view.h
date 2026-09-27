@@ -6,7 +6,11 @@
 #include "game_vc/CTimer.h"
 #include "game_vc/CDamageManager.h"
 #include "game_vc/CWeather.h"
+#if __has_include("game_vc/enums/eWeather.h")
 #include "game_vc/enums/eWeather.h"
+#else
+#include "game_vc/eWeather.h"
+#endif
 #include <CClock.h>
 
 /**
