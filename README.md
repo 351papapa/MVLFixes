@@ -74,3 +74,27 @@ struct MVLFixesApiV1 {
 ## Credits & License
 
 MIT License，见 [LICENSE](LICENSE)；第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## Collision-model pool guard on frontend exit
+
+MVL 0.98e can destroy a static collision model when quitting the frontend
+before a save has initialized CPools::ms_pColModelPool. Its membership query
+dereferenced the null pool at RVA 0x6C83C (ECX == 0).
+
+`colmodel_pool_exit.h` redirects only the destructor call at RVA 0x6BC62.
+A missing pool means the model is not a pool member; MVL then follows its
+existing non-pool cleanup path. A valid pool still calls the original
+membership function at RVA 0x6C800. Image size and both callsite/callee bytes
+must match before patching. No on-disk MVL binary is modified.
+
+The hook installs on DLL load (before static initialization), with startup,
+RenderWare initialization and game-process fallbacks. The loader callback
+does not log or allocate through the CRT.
+
+Validation: Release GTA-VC Win32 build; inspected the live redirected call
+and pool-global address 0x9753C0; pool was null in the frontend. Both the
+frontend Exit action and normal window-close exited with `Game closed.`
+and no exception entry. This guard does not address NRC or GPU memory growth.
+
+
+A save-load smoke test also rendered the boatyard normally with a non-null pool; closing that session likewise logged `Game closed.` without an exception.

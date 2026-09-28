@@ -14,6 +14,7 @@
 #include "archive_file_cap.h"
 #include "widescreen_compat.h"
 #include "stinger_restart.h"
+#include "colmodel_pool_exit.h"
 #include "envmap_restart.h"
 #include "mvl_fixes_api.h"
 #include "envmap_frame.h"
@@ -58,10 +59,12 @@ public:
 #endif
         // Capture names on the first archive read, before MVL collapses frames.
         archivecap::onMvlMapped=[](unsigned char* module){
+            mvlcolpool::Install(module);
             vehatomicnames::InstallMvlReader(module);
             mvltuning::InstallHooks(module);
         };
         archivecap::WatchDllLoad();
+        mvlcolpool::Install();
         archivecap::Install("ASI startup");
         Events::attachRwPluginsEvent+=[]{
             mvlenvmap::Install();
@@ -72,9 +75,10 @@ public:
             vanillaLightHierarchy::Install();
         };
         // MVL may load after attachRwPlugins; patch before archive registration.
-        Events::initRwEvent+=[]{archivecap::Install("initRw"); mvlwidescreen::Report();};
+        Events::initRwEvent+=[]{mvlcolpool::Install(); archivecap::Install("initRw"); mvlwidescreen::Report();};
         Events::gameProcessEvent+=[]{
             mvlstinger::Install();
+            mvlcolpool::Install();
             mvlwidescreen::Report();
             archivecap::Install("gameProcess fallback");
             vehatomicnames::InstallMvlReader();
