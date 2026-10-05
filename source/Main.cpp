@@ -18,6 +18,7 @@
 #include "envmap_restart.h"
 #include "mvl_fixes_api.h"
 #include "envmap_frame.h"
+#include "mvl_decal_fix.h"
 #ifdef MVL_FIXES_SELFTEST
 #include "CTxdStore.h"
 #include "tests/vehicle_material_instances.h"
@@ -77,6 +78,7 @@ public:
         // MVL may load after attachRwPlugins; patch before archive registration.
         Events::initRwEvent+=[]{mvlcolpool::Install(); archivecap::Install("initRw"); mvlwidescreen::Report();};
         Events::gameProcessEvent+=[]{
+            mvldecalfix::Install();
             mvlstinger::Install();
             mvlcolpool::Install();
             mvlwidescreen::Report();
