@@ -3,17 +3,17 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include "VcPluginConfigPath.h"
 #include <cstdio>
 #include <cstring>
 #include <cerrno>
 inline bool PluginLogEnabled() {
   static const bool enabled=[] {
-    char path[MAX_PATH]{};
-    DWORD n=GetModuleFileNameA(nullptr,path,MAX_PATH);
+    wchar_t exe[MAX_PATH]{};
+    DWORD n=GetModuleFileNameW(nullptr,exe,MAX_PATH);
     if(!n || n>=MAX_PATH)return true;
-    char* slash=strrchr(path,'\\');if(!slash)return true;
-    strcpy_s(slash+1,MAX_PATH-(slash+1-path),"PluginLogging.ini");
-    return GetPrivateProfileIntA("MVLFixes","EnableLog",1,path)!=0;
+    const auto ini=vcconfig::path(std::filesystem::path(exe).parent_path(),L"PluginLogging.ini");
+    return GetPrivateProfileIntW(L"MVLFixes",L"EnableLog",1,ini.c_str())!=0;
   }();
   return enabled;
 }
