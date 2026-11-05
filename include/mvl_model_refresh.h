@@ -17,13 +17,16 @@ inline unsigned readyFrames = 0;
 inline unsigned refreshCount = 0;
 inline unsigned long long nextLogAttempt = 0;
 inline FILE* logFile = nullptr;
+inline unsigned lastGateMask = ~0u;
 
 inline void Log(const char* message) {
     if (!logFile && GetTickCount64() >= nextLogAttempt) {
-        PluginLogFopenS(&logFile, GameLogPath("MVLFixes_ModelRefresh.log"), "a");
+        fopen_s(&logFile, GameLogPath("MVLFixes_ModelRefresh.log"), "a");
         nextLogAttempt = GetTickCount64() + 5000;
     }
     if (logFile) {
+        std::fprintf(logFile, "[%llu] ",
+            static_cast<unsigned long long>(GetTickCount64()));
         std::fprintf(logFile, "%s\n", message);
         std::fflush(logFile);
     }
@@ -32,14 +35,21 @@ inline void Log(const char* message) {
 inline void Reset(const char* reason) {
     pending = true;
     readyFrames = 0;
+    lastGateMask = ~0u;
     Log(reason);
 }
 
+inline unsigned WorldGateMask() {
+    unsigned mask = 0;
+    if (FrontEndMenuManager.m_bGameNotLoaded) mask |= 1u << 0;
+    if (!CWorld::Players || !CWorld::Players[0].m_pPed) mask |= 1u << 1;
+    if (CStreaming::ms_bLoadingBigModel) mask |= 1u << 2;
+    if (CStreaming::ms_disableStreaming) mask |= 1u << 3;
+    return mask;
+}
+
 inline bool WorldReady() {
-    return !FrontEndMenuManager.m_bGameNotLoaded &&
-        CWorld::Players != nullptr &&
-        CWorld::Players[0].m_pPed != nullptr &&
-        !CStreaming::ms_bLoadingBigModel;
+    return WorldGateMask() == 0;
 }
 
 inline bool RegisterMvlModels() {
@@ -94,13 +104,27 @@ inline void Install() {
         Reset("queued: game restart/save load");
     };
 
-    plugin::Events::gameProcessEvent += [] {
+    // Drawing continues while a load overlay or a paused front-end is visible.
+    // Checking here removes any dependency on the first gameplay input; the
+    // one-shot refresh remains gated on a valid player, game and load state
+    // through WorldReady().
+    plugin::Events::drawingEvent.before += [] {
         if (!pending) return;
         if (!WorldReady()) {
             readyFrames = 0;
+            const unsigned mask = WorldGateMask();
+            if (mask != lastGateMask) {
+                lastGateMask = mask;
+                char message[160];
+                std::snprintf(message, sizeof(message),
+                    "deferred mask=%u gameNotLoaded=%d player=%d bigModel=%d disableStreaming=%d",
+                    mask, (mask & (1u << 0)) != 0, (mask & (1u << 1)) != 0,
+                    (mask & (1u << 2)) != 0, (mask & (1u << 3)) != 0);
+                Log(message);
+            }
             return;
         }
-        if (++readyFrames < 3) return;
+        if (++readyFrames < 2) return;
         if (RegisterMvlModels()) pending = false;
     };
 }
