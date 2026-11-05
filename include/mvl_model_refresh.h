@@ -1,0 +1,108 @@
+#pragma once
+
+#include "CStreaming.h"
+#include "CWorld.h"
+#include "GameLogPath.h"
+#include "LogSwitch.h"
+#include "CMenuManager.h"
+#include "plugin.h"
+
+#include <windows.h>
+#include <cstdio>
+
+namespace mvlmodelrefresh {
+
+inline bool pending = false;
+inline unsigned readyFrames = 0;
+inline unsigned refreshCount = 0;
+inline unsigned long long nextLogAttempt = 0;
+inline FILE* logFile = nullptr;
+
+inline void Log(const char* message) {
+    if (!logFile && GetTickCount64() >= nextLogAttempt) {
+        PluginLogFopenS(&logFile, GameLogPath("MVLFixes_ModelRefresh.log"), "a");
+        nextLogAttempt = GetTickCount64() + 5000;
+    }
+    if (logFile) {
+        std::fprintf(logFile, "%s\n", message);
+        std::fflush(logFile);
+    }
+}
+
+inline void Reset(const char* reason) {
+    pending = true;
+    readyFrames = 0;
+    Log(reason);
+}
+
+inline bool WorldReady() {
+    return !FrontEndMenuManager.m_bGameNotLoaded &&
+        CWorld::Players != nullptr &&
+        CWorld::Players[0].m_pPed != nullptr &&
+        !CStreaming::ms_bLoadingBigModel;
+}
+
+inline bool RegisterMvlModels() {
+    HMODULE module = GetModuleHandleW(L"vehmod_retail.dll");
+    if (!module) {
+        Log("deferred: vehmod_retail.dll is not loaded");
+        return false;
+    }
+
+    const auto* base = reinterpret_cast<const unsigned char*>(module);
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew <= 0 ||
+        dos->e_lfanew > 0x1000) {
+        Log("refused: invalid MVL image");
+        return false;
+    }
+    const auto* nt =
+        reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE ||
+        nt->FileHeader.Machine != IMAGE_FILE_MACHINE_I386 ||
+        nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR32_MAGIC ||
+        nt->OptionalHeader.SizeOfImage != 0x1F8000) {
+        Log("refused: unsupported MVL image");
+        return false;
+    }
+
+    // CMvlVehicle::RegisterModelInfos. It ignores the userpurge input value;
+    // all state comes from MVL's archive and game model tables.
+    using RegisterModelInfos = int(__cdecl*)();
+    const auto registerModels =
+        reinterpret_cast<RegisterModelInfos>(const_cast<unsigned char*>(base) + 0x7AE20);
+    registerModels();
+
+    // Restore mappings before consuming requests that may have been skipped
+    // while the extended model slots were unavailable.
+    CStreaming::LoadAllRequestedModels(false);
+    ++refreshCount;
+
+    char message[160];
+    std::snprintf(message, sizeof(message),
+        "restored MVL archive model slots after load (count=%u)", refreshCount);
+    Log(message);
+    return true;
+}
+
+inline void Install() {
+    static bool installed = false;
+    if (installed) return;
+    installed = true;
+
+    plugin::Events::restartGameEvent += [] {
+        Reset("queued: game restart/save load");
+    };
+
+    plugin::Events::gameProcessEvent += [] {
+        if (!pending) return;
+        if (!WorldReady()) {
+            readyFrames = 0;
+            return;
+        }
+        if (++readyFrames < 3) return;
+        if (RegisterMvlModels()) pending = false;
+    };
+}
+
+} // namespace mvlmodelrefresh

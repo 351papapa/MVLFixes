@@ -9,6 +9,8 @@ A shared fix plugin for MVL (Maxo's Vehicle Loader) on GTA: Vice City. It fixes 
 - **Riot 任务结束动画卡死修复**：修正安装 MVL 的环境中已复现的 Riot 动画清理问题；淡出时设置删除标志，保留 MVL 的回调和析构流程。已集成进 MVLFixes，无需另装 `RiotAnimFix.asi`（见 `docs/RiotAnimFix.md`）。
 
 - **解除 7z 内单文件 12 MiB 检查**：在 MVL DLL 初始化前安装（DLL load notification），避免启动扫描阶段就已拒绝超限 TXD
+- **读档后恢复 MVL 扩展模型槽**：MVL 在 `CGame::InitialiseWhenRestarting` 入口过早刷新模型表，随后游戏重建会把部分槽位覆盖。插件等待玩家和世界加载完成，再重新注册 MVL archive model infos，并消费此前排队的模型请求
+- **修复载具碰撞球漏检**：MVL 0.98e 的 `CCollision::ProcessColModels` 替换版在筛选 model B 球体时误用了 model A 的球表和 model B 的包围盒。插件只修正该参数设置，恢复人物与载具的完整球体碰撞，保留其余 MVL 碰撞逻辑
 - **tuning 支持扩展到 `tuning99.dff`**：超出原 9 份 tuning 缓冲的文件由插件额外管理，沿用 MVL 读取/切换流程
 - **修复车漆材质数量超限**：额外保存并同步更新原表容量之外的材质，避免出现绿色/粉色识别色
 - **保存/恢复网格原始名称与灯光归属**：MVL/游戏预处理把网格合并到 dummy 后（如 `boot_dummy` 下的 `brake_m_ok`），仍可恢复原名供车灯插件识别

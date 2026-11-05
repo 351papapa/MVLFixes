@@ -19,6 +19,8 @@
 #include "mvl_fixes_api.h"
 #include "envmap_frame.h"
 #include "mvl_decal_fix.h"
+#include "mvl_collision_fix.h"
+#include "mvl_model_refresh.h"
 #ifdef MVL_FIXES_SELFTEST
 #include "CTxdStore.h"
 #include "tests/vehicle_material_instances.h"
@@ -53,6 +55,7 @@ public:
         MVLFixes_InstallRiot();
         mvlenv::Install();
         mvlwidescreen::Start();
+        mvlmodelrefresh::Install();
         mvltuning::changed=Notify;
 #ifdef MVL_FIXES_SELFTEST
         mvllimits::auditFile=tuning99audit::Inject;
@@ -78,6 +81,7 @@ public:
         // MVL may load after attachRwPlugins; patch before archive registration.
         Events::initRwEvent+=[]{mvlcolpool::Install(); archivecap::Install("initRw"); mvlwidescreen::Report();};
         Events::gameProcessEvent+=[]{
+            mvlcollision::Install();
             mvldecalfix::Install();
             mvlstinger::Install();
             mvlcolpool::Install();
