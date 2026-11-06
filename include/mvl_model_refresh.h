@@ -83,6 +83,30 @@ inline bool RegisterMvlModels() {
         reinterpret_cast<RegisterModelInfos>(const_cast<unsigned char*>(base) + 0x7AE20);
     registerModels();
 
+    // ---- Rebuild render candidates after the MVL archive slot restore ------
+    // reMVL evidence: CMvlVehicle.cpp:1193 (RegisterModelInfos, 0x1007AE20)
+    // and mvl_unattributed.cpp:21832 (Mvl_ClearArchiveModelSlots, 0x1007AE80)
+    // show the save-load chain ONLY rewrites CModelInfo::ms_modelInfoPtrs[id]
+    // and CStreamingInfo::m_nLoadState. The hook on
+    // CGame::InitialiseWhenRestarting (0x4A4670) clears + re-registers, while
+    // the hook on CModelInfo::ShutDown (0x55F820) clears WITHOUT registering.
+    // MVL never touches entity+0x58 m_nScanCode, the +0x55 big-building
+    // rotation bits, sector lists, or the visible entity list. By the time
+    // this deferred restore runs, the first-frame world scan has already run
+    // with NULL model infos for the archive ids, so far-LOD entities stayed
+    // out of that frame's render candidates. Clearing scan codes makes every
+    // entity get re-evaluated on the very next frame.
+    const short scanBefore = CWorld::ms_nCurrentScanCode;
+    CWorld::ClearScanCodes();
+    // A zero scan code would make "already processed this frame" compare true
+    // for every freshly cleared entity, so keep the current code non-zero.
+    if (CWorld::ms_nCurrentScanCode == 0) CWorld::ms_nCurrentScanCode = 1;
+    char scanMessage[192];
+    std::snprintf(scanMessage, sizeof(scanMessage),
+        "render candidates rescanned (scanCode %d -> %d)",
+        static_cast<int>(scanBefore), static_cast<int>(CWorld::ms_nCurrentScanCode));
+    Log(scanMessage);
+
     // Restore mappings before consuming requests that may have been skipped
     // while the extended model slots were unavailable.
     CStreaming::LoadAllRequestedModels(false);
