@@ -21,6 +21,7 @@
 #include "mvl_decal_fix.h"
 #include "mvl_collision_fix.h"
 #include "mvl_model_refresh.h"
+#include "crosshair_aim_fix.h"
 #ifdef MVL_FIXES_SELFTEST
 #include "CTxdStore.h"
 #include "tests/vehicle_material_instances.h"
@@ -90,6 +91,7 @@ public:
             vehatomicnames::InstallMvlReader();
             if(!logFile)PluginLogFopenS(&logFile,GameLogPath("MVLFixes.log"),"w");
             mvltuning::logFile=logFile;
+            crosshairaim::Install(logFile);
             vehatomicnames::LogStatus(logFile);
 #ifdef MVL_PLATE_AUDIT
             plateaudit::Run();
