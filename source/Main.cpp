@@ -23,6 +23,7 @@
 #include "mvl_model_refresh.h"
 #include "crosshair_aim_fix.h"
 #include "cargen_model_guard.h"
+#include "mvl_handling_reloc.h"
 #ifdef MVL_FIXES_SELFTEST
 #include "CTxdStore.h"
 #include "tests/vehicle_material_instances.h"
@@ -79,9 +80,11 @@ public:
             vehatomicnames::Install(vehlight::IsRecoverableMeshName);
             mvltuning::Install();
             vanillaLightHierarchy::Install();
+            mvlhandlingreloc::InstallReloc("attachRwPlugins");
         };
         // MVL may load after attachRwPlugins; patch before archive registration.
-        Events::initRwEvent+=[]{mvlcolpool::Install(); archivecap::Install("initRw"); mvlwidescreen::Report(); cargenguard::Install(logFile);};
+        Events::initRwEvent+=[]{mvlcolpool::Install(); archivecap::Install("initRw"); mvlwidescreen::Report(); cargenguard::Install(logFile); mvlhandlingreloc::Install("initRw", logFile);};
+        Events::initGameEvent+=[]{mvlhandlingreloc::Install("initGame", logFile);};
         Events::gameProcessEvent+=[]{
             mvlcollision::Install();
             mvldecalfix::Install();
@@ -95,6 +98,8 @@ public:
             crosshairaim::Install(logFile);
             cargenguard::Install(logFile);
             cargenguard::LogStatus(logFile);
+            mvlhandlingreloc::Install("gameProcess", logFile);
+            mvlhandlingreloc::LogStatus(logFile);
             vehatomicnames::LogStatus(logFile);
 #ifdef MVL_PLATE_AUDIT
             plateaudit::Run();
